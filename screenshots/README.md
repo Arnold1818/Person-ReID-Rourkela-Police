@@ -19,6 +19,9 @@ The search interface allows the user to upload a query image and initiate a sear
 
 ## 3. Search Results
 
+![Search Result 1](result1.png)
+![Search Result 1](result2.png)
+
 The system retrieves and ranks visually similar gallery images based on embedding distance. The results are intended to assist the user in reviewing potential matches.
 
 ## Demonstration
