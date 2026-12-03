@@ -1,0 +1,12 @@
+# Documentation-only showcase: do not commit implementation or sensitive assets.
+.env
+*.pth
+*.pt
+*.ckpt
+*.db
+*.sqlite
+*.bak
+*.sql
+__pycache__/
+.venv/
+venv/
