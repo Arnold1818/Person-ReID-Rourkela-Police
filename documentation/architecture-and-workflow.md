@@ -1,32 +1,69 @@
-# Architecture and workflow
 
-```mermaid
-flowchart TD
-    A[Authorized user] --> B[Upload query image]
-    B --> C[Preprocessing: resize to 256 × 128]
-    C --> D[ResNet-50 backbone]
-    D --> E[Projection head]
-    E --> F[128-dimensional normalized embedding]
-    F --> G[Euclidean distance comparison]
-    H[Gallery image embeddings] --> G
-    G --> I[Distance threshold and ranking]
-    I --> J[Up to five candidate images]
-    J --> K[Human review]
-```
+# System Architecture and Workflow
 
-## Main stages
-1. **Query input:** The user uploads an image containing the person to search for.
-2. **Preprocessing:** The image is resized to 256 × 128 and converted into a tensor.
-3. **Feature extraction:** ResNet-50 acts as the backbone and extracts visual features.
-4. **Embedding generation:** A projection head maps the features to a normalized 128-dimensional representation.
-5. **Similarity comparison:** Euclidean distance is calculated between query and gallery embeddings. A smaller distance means the embeddings are closer.
-6. **Candidate selection:** The application applies its configured distance threshold, sorts candidates by distance, and returns up to five results.
-7. **Human review:** An authorized person reviews the candidate images. The output is a shortlist, not a verified identity.
+The Person Re-Identification system consists of two major components: the model training pipeline and the Flask-based application pipeline. The training component develops the ReID model, while the application component uses the trained model to retrieve visually similar person images from the gallery.
 
-## Training summary
-The model uses Batch Hard Triplet Loss. Each batch contains 16 identities and 4 images per identity (64 images total). For each anchor, the loss uses the hardest positive (farthest sample of the same identity) and hardest negative (closest sample of a different identity) within the batch. The described experiment uses a margin of 0.3.
+## 1. Overall Training Workflow
 
-## Application and data components
-The application uses Flask and Microsoft SQL Server for gallery/model-related records. Gallery image storage and cached feature arrays are distinct: gallery image records store image data, while NumPy cache files store filenames and extracted gallery features.
+The training pipeline uses the prepared person ReID dataset to train a ResNet-50-based network. The network learns discriminative visual representations using Batch Hard Triplet Loss.
 
-This document intentionally omits source code, connection details, database schemas, credentials, and deployment instructions.
+![Training Workflow](training_workflow.png)
+
+The main stages include:
+
+1. Loading and preprocessing the training, query, and gallery images.
+2. Extracting visual features using the ResNet-50 backbone.
+3. Generating 128-dimensional embeddings through the projection head.
+4. Training the network using Batch Hard Triplet Loss.
+5. Evaluating retrieval performance using Rank-1 accuracy, CMC, and mAP.
+6. Saving the trained model checkpoint.
+
+## 2. Application Workflow
+
+The Flask application loads the trained ReID model and prepares the gallery features before handling person search requests.
+
+![Application Workflow](app_workflow.png)
+
+The application performs the following operations:
+
+1. Imports the required libraries and project modules.
+2. Loads the trained model checkpoint.
+3. Prepares the gallery images and extracts their embeddings.
+4. Starts the Flask server.
+5. Accepts a query image uploaded by the user.
+6. Generates the query embedding and compares it with gallery embeddings.
+7. Ranks the candidates and displays the matching results.
+
+## 3. Training Pipeline: External Files and Data
+
+The training script depends on external dataset folders, pretrained ResNet-50 weights, and supporting Python modules.
+
+![Training Dataflow](dataflow_in_training_file.png)
+
+The training process uses the dataset and supporting components to generate the trained model checkpoint, training graphs, and retrieval evaluation outputs. The training script also interacts with SQL Server for model-related storage.
+
+## 4. Application Pipeline: External Files, Folders, and Databases
+
+The Flask application interacts with supporting Python modules, HTML templates, image folders, SQL Server tables, and local model/cache files.
+
+![Application Dataflow](dataflow_in_app_execution.png)
+
+The main components include:
+
+- **Python modules:** `training.py`, `model.py`, `insert_gallery.py`, and `build_Gallery.py`.
+- **SQL Server:** Stores gallery image records and model-related records.
+- **HTML templates:** Provide the home page, search results page, and gallery upload interface.
+- **Image folders:** Maintain gallery images and uploaded query images.
+- **Model and cache files:** Store the trained model checkpoint and precomputed gallery features.
+
+## 5. Model Architecture and Retrieval
+
+The ReID network uses ResNet-50 as its feature extraction backbone, followed by a projection head that generates normalized 128-dimensional embeddings.
+
+For a query image and each gallery image, the system calculates Euclidean distance between their embeddings. A smaller distance indicates greater visual similarity.
+
+The application applies a configured distance threshold of 1.3, ranks eligible candidates, and displays up to five results for human review.
+
+## 6. Responsible Use
+
+The retrieved images represent visually similar candidates, not verified identities. Results must be reviewed by authorized personnel before any further action.
